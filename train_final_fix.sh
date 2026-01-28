@@ -4,10 +4,10 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 python main.py \
   --mode train \
-  --exper-name A100_AttnPool_LDL_MoCo4096_BS16_LR2e5 \
+  --exper-name A100_AttnPool_LDL_MoCo4096_BS16_LR2e5_mocoloss \
   --gpu 0 \
   --epochs 60 \
-  --batch-size 16 \
+  --batch-size 4 \
   --optimizer AdamW \
   --lr 2e-5 \
   --lr-image-encoder 1e-6 \
@@ -26,7 +26,7 @@ python main.py \
   --train-annotation /kaggle/input/raer-annot/annotation/train_80.txt \
   --val-annotation /kaggle/input/raer-annot/annotation/val_20.txt \
   --test-annotation /kaggle/input/raer-annot/annotation/test.txt \
-  --clip-path ViT-B/32 \
+  --clip-path ViT-B/16 \
   --bounding-box-face /kaggle/input/raer-video-emotion-dataset/RAER/bounding_box/face.json \
   --bounding-box-body /kaggle/input/raer-video-emotion-dataset/RAER/bounding_box/body.json \
   --text-type prompt_ensemble \
