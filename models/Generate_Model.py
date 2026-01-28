@@ -236,4 +236,4 @@ class GenerateModel(nn.Module):
         else:
             output = video_features @ text_features.t() / self.args.temperature
 
-        return output, text_features, hand_crafted_text_features
+        return output, text_features, hand_crafted_text_features, video_features

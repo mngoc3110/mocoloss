@@ -211,6 +211,7 @@ def run_training(args: argparse.Namespace) -> None:
 
     mi_criterion = MILoss().to(args.device) if args.lambda_mi > 0 else None
     dc_criterion = DCLoss().to(args.device) if args.lambda_dc > 0 else None
+    moco_criterion = MoCoRankLoss(temperature=args.moco_t).to(args.device) if args.use_moco else None
 
     class_priors = None
     if args.logit_adj:
@@ -240,6 +241,7 @@ def run_training(args: argparse.Namespace) -> None:
     trainer = Trainer(model, criterion, optimizer, scheduler, args.device, log_txt_path, 
                     mi_criterion=mi_criterion, lambda_mi=args.lambda_mi,
                     dc_criterion=dc_criterion, lambda_dc=args.lambda_dc,
+                    moco_criterion=moco_criterion,
                     class_priors=class_priors, logit_adj_tau=args.logit_adj_tau,
                     mi_warmup=args.mi_warmup, mi_ramp=args.mi_ramp,
                     dc_warmup=args.dc_warmup, dc_ramp=args.dc_ramp, use_amp=args.use_amp, grad_clip=args.grad_clip)

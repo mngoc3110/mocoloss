@@ -15,6 +15,7 @@ class Trainer:
     def __init__(self, model, criterion, optimizer, scheduler, device,log_txt_path, 
                  mi_criterion=None, lambda_mi=0, 
                  dc_criterion=None, lambda_dc=0,
+                 moco_criterion=None,
                  class_priors=None, logit_adj_tau=1.0,
                  mi_warmup=0, mi_ramp=0,
                  dc_warmup=0, dc_ramp=0, use_amp=False, grad_clip=1.0, mixup_alpha=0.0):
@@ -29,6 +30,7 @@ class Trainer:
         self.lambda_mi = lambda_mi
         self.dc_criterion = dc_criterion
         self.lambda_dc = lambda_dc
+        self.moco_criterion = moco_criterion
         self.class_priors = class_priors
         self.logit_adj_tau = logit_adj_tau
         self.mi_warmup = mi_warmup
@@ -91,6 +93,7 @@ class Trainer:
         losses = AverageMeter('Loss', ':.4e')
         mi_losses = AverageMeter('MI Loss', ':.4e')
         dc_losses = AverageMeter('DC Loss', ':.4e')
+        moco_losses = AverageMeter('MoCo Loss', ':.4e')
         war_meter = AverageMeter('WAR', ':6.2f')
         
         progress_meters = [losses, war_meter]
@@ -98,6 +101,8 @@ class Trainer:
             progress_meters.insert(1, mi_losses)
         if self.dc_criterion is not None:
             progress_meters.insert(2, dc_losses)
+        if self.moco_criterion is not None:
+            progress_meters.insert(3, moco_losses)
 
         progress = ProgressMeter(
             len(loader), 
@@ -129,7 +134,7 @@ class Trainer:
 
                 with torch.cuda.amp.autocast(enabled=self.use_amp):
                     # Forward pass
-                    output, learnable_text_features, hand_crafted_text_features = self.model(images_face, images_body)
+                    output, learnable_text_features, hand_crafted_text_features, video_features = self.model(images_face, images_body)
                     
                     # For MI and DC losses, if using prompt ensembling, average the learnable_text_features
                     processed_learnable_text_features = learnable_text_features
@@ -168,6 +173,16 @@ class Trainer:
                         dc_loss = self.dc_criterion(processed_learnable_text_features)
                         loss += dc_weight * dc_loss
                         dc_losses.update(dc_loss.item(), target.size(0))
+
+                    if is_train and self.moco_criterion is not None:
+                        if isinstance(self.model, (torch.nn.DataParallel, torch.nn.parallel.DistributedDataParallel)):
+                             queue = self.model.module.current_queue
+                        else:
+                             queue = self.model.current_queue
+                        
+                        moco_loss = self.moco_criterion(video_features, processed_learnable_text_features, target, queue)
+                        loss += moco_loss
+                        moco_losses.update(moco_loss.item(), target.size(0))
 
                 if is_train:
                     self.optimizer.zero_grad()
